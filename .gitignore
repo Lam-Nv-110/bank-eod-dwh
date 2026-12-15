@@ -1,0 +1,49 @@
+# =============================================================
+# Secrets - this repo is PUBLIC, credentials must never be committed
+# =============================================================
+.env
+.env.*
+!.env.example
+keys/
+*-key.json
+sa-*.json
+credentials*.json
+*.pem
+
+# =============================================================
+# Terraform - local state and provider binaries
+# (.terraform.lock.hcl is intentionally NOT ignored: commit it)
+# =============================================================
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+!*.tfvars.example
+crash.log
+
+# =============================================================
+# dbt - build artifacts and installed packages
+# =============================================================
+target/
+dbt_packages/
+logs/
+
+# =============================================================
+# Python - caches and virtual environments
+# =============================================================
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+
+# =============================================================
+# Generated data - synthetic EOD files (contracts.md section 10)
+# =============================================================
+data/
+
+# =============================================================
+# OS / editor artifacts
+# =============================================================
+.DS_Store
+Thumbs.db
+*:Zone.Identifier
