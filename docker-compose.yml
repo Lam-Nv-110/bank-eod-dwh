@@ -1,0 +1,32 @@
+# Local services for bank-eod-dwh.
+# WP08 will add Kestra to this same file (D027).
+name: bank-eod-dwh
+
+services:
+  postgres:
+    # Pinned minor version (D028); bump deliberately, never use "latest".
+    image: postgres:17.12
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_ADMIN_USER:-postgres}
+      # Fails fast with a clear message if the password is missing in .env.
+      POSTGRES_PASSWORD: ${POSTGRES_ADMIN_PASSWORD:?POSTGRES_ADMIN_PASSWORD is not set in .env}
+      TZ: Asia/Ho_Chi_Minh
+      PGTZ: Asia/Ho_Chi_Minh
+    ports:
+      # Bind to localhost only: not reachable from other machines.
+      - "127.0.0.1:${PG_PORT:-5432}:5432"
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+    # Keep RAM low: WSL has only 5 GB (context-env 3.3).
+    mem_limit: 512m
+
+volumes:
+  # Named volume: data survives container restarts and "docker compose down".
+  pg_data:
