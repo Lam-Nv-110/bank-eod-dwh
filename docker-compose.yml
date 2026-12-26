@@ -7,12 +7,13 @@ services:
     # Pinned minor version (D028); bump deliberately, never use "latest".
     image: postgres:17.12
     restart: unless-stopped
+    # Server-wide default timezone, applies to bank_dwh (contracts §1).
+    command: ["postgres", "-c", "timezone=Asia/Ho_Chi_Minh", "-c", "log_timezone=Asia/Ho_Chi_Minh"]
     environment:
       POSTGRES_USER: ${POSTGRES_ADMIN_USER:-postgres}
       # Fails fast with a clear message if the password is missing in .env.
       POSTGRES_PASSWORD: ${POSTGRES_ADMIN_PASSWORD:?POSTGRES_ADMIN_PASSWORD is not set in .env}
       TZ: Asia/Ho_Chi_Minh
-      PGTZ: Asia/Ho_Chi_Minh
     ports:
       # Bind to localhost only: not reachable from other machines.
       - "127.0.0.1:${PG_PORT:-5432}:5432"

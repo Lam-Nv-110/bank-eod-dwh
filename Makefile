@@ -9,9 +9,23 @@ include .env
 export
 endif
 
+# Terraform reads input variables from TF_VAR_<name>; map them from .env names.
+TF := terraform -chdir=terraform
+export TF_VAR_cloudflare_account_id = $(R2_ACCOUNT_ID)
+export TF_VAR_r2_bucket_name        = $(R2_BUCKET)
+export TF_VAR_pg_host               = $(PG_HOST)
+export TF_VAR_pg_port               = $(PG_PORT)
+export TF_VAR_pg_database           = $(PG_DATABASE)
+export TF_VAR_pg_admin_user         = $(POSTGRES_ADMIN_USER)
+export TF_VAR_pg_admin_password     = $(POSTGRES_ADMIN_PASSWORD)
+export TF_VAR_pipeline_role         = $(PG_PIPELINE_USER)
+export TF_VAR_pipeline_password     = $(PG_PIPELINE_PASSWORD)
+export TF_VAR_analyst_role          = $(PG_ANALYST_USER)
+export TF_VAR_analyst_password      = $(PG_ANALYST_PASSWORD)
+
 .DEFAULT_GOAL := help
 .PHONY: help db-up db-down psql-admin psql-pipeline psql-analyst \
-        infra plan destroy up generate backfill run dbt-docs down
+        tf-init infra plan destroy up generate backfill run dbt-docs down
 
 help: ## Show available targets
 > @grep -E '^[a-zA-Z_-]+:.*?## ' Makefile | awk 'BEGIN {FS = ":.*?## "}; {printf "  %-14s %s\n", $$1, $$2}'
@@ -36,16 +50,22 @@ psql-analyst: ## Open psql on bank_dwh as role analyst
 > @PGPASSWORD="$$PG_ANALYST_PASSWORD" docker compose exec -e PGPASSWORD postgres \
 >   psql -h postgres -U "$$PG_ANALYST_USER" -d "$$PG_DATABASE"
 
-# --- Infrastructure (implemented in step 4) ---------------------------------
+# --- Infrastructure (Terraform) ---------------------------------------------
+# -parallelism=1: grants on the same database run one by one, avoiding
+# "tuple concurrently updated" errors from Postgres.
 
-infra: ## Start Postgres, then terraform init + apply
-> @echo "infra: not implemented yet"
+tf-init:
+> $(TF) init -input=false
 
-plan: ## Show the Terraform plan
-> @echo "plan: not implemented yet"
+plan: db-up tf-init ## Show the Terraform plan (starts Postgres first)
+> $(TF) plan -parallelism=1
 
-destroy: ## Empty the bucket, terraform destroy, stop Postgres
-> @echo "destroy: not implemented yet"
+infra: db-up tf-init ## Start Postgres, then terraform init + apply
+> $(TF) apply -parallelism=1
+
+destroy: db-up tf-init ## Destroy bucket (with objects) and warehouse objects, then stop Postgres
+> $(TF) destroy -parallelism=1
+> @printf "Also delete the Postgres data volume (ALL local data)? [y/N] "; read ans; if [ "$$ans" = "y" ]; then docker compose down -v; else docker compose down; fi
 
 # --- Later work packages ----------------------------------------------------
 
