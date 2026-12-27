@@ -1,0 +1,18 @@
+# Example values only. This file is committed; the real terraform.tfvars is gitignored.
+# Preferred way: keep values in .env and run "make plan" / "make infra";
+# the Makefile maps .env to TF_VAR_* environment variables.
+# Never put passwords or tokens in a tfvars file.
+
+cloudflare_account_id = "<your-cloudflare-account-id>"
+
+# Optional overrides (defaults follow contracts.md v2):
+# r2_bucket_name = "bank-eod-lake"
+# r2_location    = "apac"
+# pg_host        = "localhost"
+# pg_port        = 5432
+# pg_database    = "bank_dwh"
+# pipeline_role  = "pipeline"
+# analyst_role   = "analyst"
+
+# Passwords are ephemeral variables and must come from the environment:
+# TF_VAR_pg_admin_password, TF_VAR_pipeline_password, TF_VAR_analyst_password
